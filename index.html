@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,456 +9,600 @@
   <meta name="theme-color" content="#011A27" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;700&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
   <script>document.documentElement.classList.add('js')</script>
 </head>
+
 <body>
 
-<!-- Shared SVG definitions -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <defs>
-    <linearGradient id="gFar" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#EAF1F4" stop-opacity=".95" />
-      <stop offset=".35" stop-color="#B8C4CC" stop-opacity=".9" />
-      <stop offset="1" stop-color="#7BAFD4" stop-opacity=".85" />
-    </linearGradient>
-    <linearGradient id="gMid" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#7BAFD4" stop-opacity=".95" />
-      <stop offset=".4" stop-color="#1D63B8" />
-      <stop offset="1" stop-color="#0A2239" />
-    </linearGradient>
-    <linearGradient id="gNear" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1D63B8" />
-      <stop offset=".35" stop-color="#0A2239" />
-      <stop offset="1" stop-color="#0A2239" />
-    </linearGradient>
-    <linearGradient id="gFg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#123556" />
-      <stop offset=".45" stop-color="#0A2239" />
-    </linearGradient>
-    <linearGradient id="gPine" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#04202C" />
-      <stop offset="1" stop-color="#304040" />
-    </linearGradient>
-    <linearGradient id="gRidge" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#587065" stop-opacity=".45" />
-      <stop offset="1" stop-color="#04202C" stop-opacity="0" />
-    </linearGradient>
-    <linearGradient id="gBasalt" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#0A3A55" />
-      <stop offset=".34" stop-color="#063852" />
-      <stop offset=".35" stop-color="#022130" />
-      <stop offset="1" stop-color="#011A27" />
-    </linearGradient>
-    <linearGradient id="gAbyss" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#011A27" stop-opacity="0" />
-      <stop offset="1" stop-color="#011A27" />
-    </linearGradient>
+  <!-- Shared SVG definitions -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="gFar" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#EAF1F4" stop-opacity=".95" />
+        <stop offset=".35" stop-color="#B8C4CC" stop-opacity=".9" />
+        <stop offset="1" stop-color="#7BAFD4" stop-opacity=".85" />
+      </linearGradient>
+      <linearGradient id="gMid" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#7BAFD4" stop-opacity=".95" />
+        <stop offset=".4" stop-color="#1D63B8" />
+        <stop offset="1" stop-color="#0A2239" />
+      </linearGradient>
+      <linearGradient id="gNear" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#1D63B8" />
+        <stop offset=".35" stop-color="#0A2239" />
+        <stop offset="1" stop-color="#0A2239" />
+      </linearGradient>
+      <linearGradient id="gFg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#123556" />
+        <stop offset=".45" stop-color="#0A2239" />
+      </linearGradient>
+      <linearGradient id="gPine" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#04202C" />
+        <stop offset="1" stop-color="#304040" />
+      </linearGradient>
+      <linearGradient id="gRidge" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#587065" stop-opacity=".45" />
+        <stop offset="1" stop-color="#04202C" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="gBasalt" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#0A3A55" />
+        <stop offset=".34" stop-color="#063852" />
+        <stop offset=".35" stop-color="#022130" />
+        <stop offset="1" stop-color="#011A27" />
+      </linearGradient>
+      <linearGradient id="gAbyss" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#011A27" stop-opacity="0" />
+        <stop offset="1" stop-color="#011A27" />
+      </linearGradient>
 
-    <symbol id="pine" viewBox="0 0 40 100">
-      <path d="M20 0 28 22h-4l9 22h-6l11 26H23v30h-6V70H2l11-26H7l9-22h-4Z" />
-    </symbol>
+      <symbol id="pine" viewBox="0 0 40 100">
+        <path d="M20 0 28 22h-4l9 22h-6l11 26H23v30h-6V70H2l11-26H7l9-22h-4Z" />
+      </symbol>
 
-    <symbol id="cols" viewBox="0 0 600 360">
-      <g fill="url(#gBasalt)">
-        <polygon points="0,360 0,60 70,75 70,360" />
-        <polygon points="70,360 70,110 130,98 130,360" />
-        <polygon points="130,360 130,150 210,164 210,360" />
-        <polygon points="210,360 210,190 265,180 265,360" />
-        <polygon points="265,360 265,230 335,238 335,360" />
-        <polygon points="335,360 335,265 385,260 385,360" />
-        <polygon points="385,360 385,290 445,298 445,360" />
-        <polygon points="445,360 445,315 490,310 490,360" />
-        <polygon points="490,360 490,335 550,338 550,360" />
-      </g>
-      <path fill="none" stroke="#0E7C7B" stroke-width="1.5" stroke-opacity=".85" stroke-linecap="round"
-        d="M0 60 70 75M70 110l60-12M130 150l80 14M210 190l55-10M265 230l70 8M335 265l50-5M385 290l60 8M445 315l45-5M490 335l60 3" />
-      <path fill="none" stroke="#7BAFD4" stroke-opacity=".18" stroke-width="1"
-        d="M18 80v120M92 115v90M160 170v70M228 200v60M290 245v50" />
-      <rect x="0" y="220" width="600" height="140" fill="url(#gAbyss)" />
-    </symbol>
-  </defs>
-</svg>
+      <symbol id="cols" viewBox="0 0 600 360">
+        <g fill="url(#gBasalt)">
+          <polygon points="0,360 0,60 70,75 70,360" />
+          <polygon points="70,360 70,110 130,98 130,360" />
+          <polygon points="130,360 130,150 210,164 210,360" />
+          <polygon points="210,360 210,190 265,180 265,360" />
+          <polygon points="265,360 265,230 335,238 335,360" />
+          <polygon points="335,360 335,265 385,260 385,360" />
+          <polygon points="385,360 385,290 445,298 445,360" />
+          <polygon points="445,360 445,315 490,310 490,360" />
+          <polygon points="490,360 490,335 550,338 550,360" />
+        </g>
+        <path fill="none" stroke="#0E7C7B" stroke-width="1.5" stroke-opacity=".85" stroke-linecap="round"
+          d="M0 60 70 75M70 110l60-12M130 150l80 14M210 190l55-10M265 230l70 8M335 265l50-5M385 290l60 8M445 315l45-5M490 335l60 3" />
+        <path fill="none" stroke="#7BAFD4" stroke-opacity=".18" stroke-width="1"
+          d="M18 80v120M92 115v90M160 170v70M228 200v60M290 245v50" />
+        <rect x="0" y="220" width="600" height="140" fill="url(#gAbyss)" />
+      </symbol>
+    </defs>
+  </svg>
 
-<div class="rain" aria-hidden="true"><span></span><span></span></div>
+  <div class="rain" aria-hidden="true"><span></span><span></span></div>
 
-<header class="nav glass" id="top-nav">
-  <a class="brand" href="#hero">BACK TO BEGINNING</a>
-  <nav aria-label="Primary">
-    <ul>
-      <li><a href="#about">ABOUT</a></li>
-      <li><a href="#projects">WORK</a></li>
-      <li><a href="#experience">PATH</a></li>
-      <li><a href="#contact">CONTACT</a></li>
-    </ul>
-  </nav>
-</header>
-
-<nav class="dots" aria-label="Section progress">
-  <a href="#hero" class="active"><span>[HERO]</span></a>
-  <a href="#about"><span>ABOUT</span></a>
-  <a href="#projects"><span>WORK</span></a>
-  <a href="#experience"><span>PATH</span></a>
-  <a href="#contact"><span>CONTACT</span></a>
-</nav>
-
-<main class="page">
-
-  <!-- ZONE 1 — GLACIER -->
-  <section class="zone hero" id="hero" aria-labelledby="hero-title">
-    <div class="sky-glow" aria-hidden="true"></div>
-
-    <div class="wrap">
-      <span class="eyebrow" data-reveal="up">Vancouver, BRITISH COLUMBIA · OPEN TO WORK</span>
-      <h1 id="hero-title" data-reveal="up" style="--d:120ms">PRIYANKA<br /><em>JASON</em></h1>
-      <p class="role" data-reveal="up" style="--d:260ms"><span>SOFTWARE ENGINEER</span><span>COMPUTER SCIENCE</span></p>
-    </div>
-
-    <div class="range" aria-hidden="true">
-      <div class="layer" data-reveal="right" style="--d:100ms">
-        <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" style="--depth:.35">
-          <path fill="url(#gFar)" d="M0 520V300l90-50 70 30 100-110 70 60 90-90 100 100 80-40 100-110 90 120 90-50 100 90 100-120 100 90 90-40 90 60 80-40v320Z" />
-          <g fill="#1D63B8" fill-opacity=".28">
-            <polygon points="260,170 330,230 310,300 275,250" />
-            <polygon points="420,140 520,240 490,300 440,230" />
-            <polygon points="700,90 790,210 760,280 715,190" />
-            <polygon points="1080,130 1180,220 1150,290 1095,220" />
-          </g>
-          <g fill="#FFFFFF" fill-opacity=".6">
-            <polygon points="700,90 672,140 655,160 690,132" />
-            <polygon points="420,140 398,175 388,188 412,166" />
-            <polygon points="1080,130 1058,168 1046,182 1070,160" />
-          </g>
-          <polyline fill="none" stroke="#FFFFFF" stroke-opacity=".75" stroke-width="1.2" stroke-linejoin="round"
-            points="0,300 90,250 160,280 260,170 330,230 420,140 520,240 600,200 700,90 790,210 880,160 980,250 1080,130 1180,220 1270,180 1360,240 1440,200" />
-        </svg>
-      </div>
-
-      <div class="layer" data-reveal="left" style="--d:280ms">
-        <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" style="--depth:.22">
-          <path fill="url(#gMid)" d="M0 520V360l120-60 80 40 110-90 70 50 90-70 90 90 90-40 110-90 90 110 90-40 100 70 90-90 100 70 90-40 120 60v190Z" />
-          <g fill="#0A2239" fill-opacity=".45">
-            <polygon points="310,250 380,300 360,360 322,310" />
-            <polygon points="470,230 560,320 530,370 480,300" />
-            <polygon points="760,190 850,300 820,370 772,290" />
-            <polygon points="1130,240 1230,310 1200,370 1142,320" />
-          </g>
-          <polyline fill="none" stroke="#7BAFD4" stroke-opacity=".85" stroke-width="1.2" stroke-linejoin="round"
-            points="0,360 120,300 200,340 310,250 380,300 470,230 560,320 650,280 760,190 850,300 940,260 1040,330 1130,240 1230,310 1320,270 1440,330" />
-        </svg>
-      </div>
-
-      <div class="layer" data-reveal="right" style="--d:460ms">
-        <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" style="--depth:.12">
-          <path fill="url(#gNear)" d="M0 520V400l140-50 90 70 130-90 90 60 90-30 100 70 120-70 120 60 110-50 110 70 110-60 110 40 120-40v140Z" />
-          <path fill="none" stroke="#7BAFD4" stroke-opacity=".25" d="M360 330l12 70M760 360l10 70M990 370l10 80M140 350l6 60M1210 380l8 60" />
-          <polyline fill="none" stroke="#B8C4CC" stroke-opacity=".6" stroke-width="1" stroke-linejoin="round"
-            points="0,400 140,350 230,420 360,330 450,390 540,360 640,430 760,360 880,420 990,370 1100,440 1210,380 1320,420 1440,380" />
-        </svg>
-      </div>
-
-      <div class="layer" data-reveal="far-left" style="--d:640ms">
-        <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" style="--depth:.05">
-          <path fill="url(#gFg)" stroke="#7BAFD4" stroke-opacity=".45" d="M0 520V380l70 30 80-15 100 65 70 60Z" />
-        </svg>
-      </div>
-      <div class="layer" data-reveal="far-right" style="--d:720ms">
-        <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" style="--depth:.05">
-          <path fill="url(#gFg)" stroke="#7BAFD4" stroke-opacity=".45" d="M1440 520V370l-80 35-80-13-100 73-70 55Z" />
-        </svg>
-      </div>
-    </div>
-
-    <div class="fog" style="bottom:-160px; --fog-c: rgba(184,196,204,.2)" aria-hidden="true"></div>
-
-    <a class="scroll-cue" href="#about" aria-label="Scroll to about">
-      <span>[SCROLL]</span><span class="track"></span>
-    </a>
-  </section>
-
-  <!-- ZONE 1→2 — MISTY FOREST -->
-  <section class="zone about" id="about" aria-labelledby="about-title">
-    <div class="wrap">
-      <div class="about-grid">
-        <div class="glass panel" data-reveal="left">
-          <h2 class="h2" id="about-title">EDUCATION</h2>
-          <div class="edu">
-            <div>
-              <h3>University of British Columbia</h3>
-              <span class="meta">Bachelor of Computer Science · Expected April 2028</span>
-              <p><b>Coursework:</b> Computation, Programs, and Programming · Models of Computation · Software Construction · Technical AI Safety</p>
-            </div>
-            <div>
-              <h3><br><br>University of Regina</h3>
-              <span class="meta">B.Sc. Psychology, High Honours · 2020 – 2024</span>
-              <p>GPA: 4.10/4.33</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="glass panel skills" data-reveal="right" style="--d:150ms">
-          <h2 class="h2" id="about-title">SKILLS</h2>
-          <h3>LANGUAGES</h3>
-          <ul class="tags">
-            <li class="hot">TypeScript</li><li>Python</li><li>C++</li><li>SQL</li><li>HTML</li><li>CSS<li>JavaScript</li>
-          </ul>
-          <h3>FRAMEWORKS AND LIBRARIES</h3>
-          <ul class="tags">
-            <li>React</li><li>React Native</li><li>Expo</li><li>Node.js</li><li>Vite</li><li>NumPy</li><li>Pandas</li><li>Matplotlib</li>
-          </ul>
-          <h3>DATA AND BACKEND</h3>
-          <ul class="tags">
-            <li>PostgreSQL</li><li>PostGIS</li><li>Supabase</li><li>Row-Level Security</li><li>REST APIs</li>
-          </ul>
-          <h3>CLOUD AND TOOLS</h3>
-          <ul class="tags">
-            <li>AWS (Lambda, S3, Cognito)</li><li>Docker</li><li>Cloudflare Pages</li><li>Git</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-
-    <div class="fog reverse" style="top:32%" aria-hidden="true"></div>
-
-    <div class="pines" aria-hidden="true">
-      <div data-reveal="up">
-        <svg viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax slice">
-          <path fill="#304040" fill-opacity=".8" d="M0 340V230l160-40 200 30 180-60 180 50 200-40 180 40 160-30 180 40v120Z" />
-        </svg>
-      </div>
-      <div data-reveal="far-left" style="--d:100ms">
-        <svg viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax slice" fill="#587065" fill-opacity=".55">
-          <use href="#pine" x="20" y="130" width="84" height="210" />
-          <use href="#pine" x="90" y="100" width="96" height="240" />
-          <use href="#pine" x="170" y="160" width="72" height="180" />
-          <use href="#pine" x="230" y="120" width="88" height="220" />
-          <use href="#pine" x="310" y="180" width="64" height="160" />
-          <use href="#pine" x="370" y="200" width="56" height="140" />
-        </svg>
-      </div>
-      <div data-reveal="far-right" style="--d:180ms">
-        <svg viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax slice" fill="#587065" fill-opacity=".55">
-          <use href="#pine" x="1030" y="190" width="60" height="150" />
-          <use href="#pine" x="1090" y="140" width="80" height="200" />
-          <use href="#pine" x="1160" y="110" width="92" height="230" />
-          <use href="#pine" x="1240" y="150" width="76" height="190" />
-          <use href="#pine" x="1310" y="90" width="100" height="250" />
-          <use href="#pine" x="1390" y="140" width="80" height="200" />
-        </svg>
-      </div>
-      <div data-reveal="left" style="--d:300ms">
-        <svg viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax slice" fill="url(#gPine)">
-          <use href="#pine" x="-20" y="60" width="112" height="280" />
-          <use href="#pine" x="60" y="140" width="80" height="200" />
-          <use href="#pine" x="120" y="90" width="100" height="250" />
-          <use href="#pine" x="205" y="170" width="68" height="170" />
-          <use href="#pine" x="260" y="210" width="52" height="130" />
-        </svg>
-      </div>
-      <div data-reveal="right" style="--d:380ms">
-        <svg viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax slice" fill="url(#gPine)">
-          <use href="#pine" x="1140" y="200" width="56" height="140" />
-          <use href="#pine" x="1190" y="150" width="76" height="190" />
-          <use href="#pine" x="1255" y="80" width="104" height="260" />
-          <use href="#pine" x="1340" y="130" width="84" height="210" />
-          <use href="#pine" x="1400" y="60" width="112" height="280" />
-        </svg>
-      </div>
-    </div>
-    <div class="fog" style="bottom:-170px" aria-hidden="true"></div>
-  </section>
-
-  <!-- ZONE 2/3 — WET MOUNTAIN & WATERFALL -->
-  <section class="zone projects" id="projects" aria-labelledby="projects-title">
-    <div class="ridges" aria-hidden="true">
-      <div data-reveal="far-left">
-        <svg viewBox="0 0 1440 400" preserveAspectRatio="xMidYMid slice">
-          <path fill="url(#gRidge)" stroke="#C9D1C8" stroke-opacity=".22" d="M0 400V120l120-60 100 80 80-50 120 110 100 60 80 140Z" />
-        </svg>
-      </div>
-      <div data-reveal="far-right" style="--d:150ms">
-        <svg viewBox="0 0 1440 400" preserveAspectRatio="xMidYMid slice">
-          <path fill="url(#gRidge)" stroke="#C9D1C8" stroke-opacity=".22" d="M1440 400V80l-120-40-90 90-90-30-120 120-120 60-80 120Z" />
-        </svg>
-      </div>
-    </div>
-    <div class="falls" aria-hidden="true"></div>
-    <div class="fog" style="top:10%; --fog-c: rgba(201,209,200,.12)" aria-hidden="true"></div>
-
-    <div class="wrap">
-      <div class="section-head">
-        <div data-reveal="left">
-          <span class="eyebrow">PROJECTS</span>
-          <h2 class="h2" id="projects-title">Featured Projects</h2>
-        </div>
-        <p data-reveal="right">[SECTION NOTE]</p>
-      </div>
-
-      <div class="cards">
-        <article class="card glass" data-reveal="left">
-          <div class="card-art" data-n="01" aria-hidden="true"></div>
-          <div class="card-body">
-            <span class="idx">[YEAR] · [TYPE]</span>
-            <h3>[PROJECT 01]</h3>
-            <p>[SUMMARY]</p>
-            <ul class="tags"><li>[STACK]</li><li>[STACK]</li><li>[STACK]</li></ul>
-            <a class="card-link" href="#">[VIEW]
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
-            </a>
-          </div>
-        </article>
-
-        <article class="card glass" data-reveal="right" style="--d:120ms">
-          <div class="card-art" data-n="02" aria-hidden="true"></div>
-          <div class="card-body">
-            <span class="idx">[YEAR] · [TYPE]</span>
-            <h3>[PROJECT 02]</h3>
-            <p>[SUMMARY]</p>
-            <ul class="tags"><li>[STACK]</li><li>[STACK]</li></ul>
-            <a class="card-link" href="#">[VIEW]
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
-            </a>
-          </div>
-        </article>
-
-        <article class="card glass" data-reveal="left">
-          <div class="card-art" data-n="03" aria-hidden="true"></div>
-          <div class="card-body">
-            <span class="idx">[YEAR] · [TYPE]</span>
-            <h3>[PROJECT 03]</h3>
-            <p>[SUMMARY]</p>
-            <ul class="tags"><li>[STACK]</li><li>[STACK]</li><li>[STACK]</li></ul>
-            <a class="card-link" href="#">[VIEW]
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
-            </a>
-          </div>
-        </article>
-
-        <article class="card glass" data-reveal="right" style="--d:120ms">
-          <div class="card-art" data-n="04" aria-hidden="true"></div>
-          <div class="card-body">
-            <span class="idx">[YEAR] · [TYPE]</span>
-            <h3>[PROJECT 04]</h3>
-            <p>[SUMMARY]</p>
-            <ul class="tags"><li>[STACK]</li><li>[STACK]</li></ul>
-            <a class="card-link" href="#">[VIEW]
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
-            </a>
-          </div>
-        </article>
-      </div>
-    </div>
-    <div class="fog reverse" style="bottom:-160px; --fog-c: rgba(123,175,212,.14)" aria-hidden="true"></div>
-  </section>
-
-  <!-- ZONE 3 — DEEP AQUA & WET BASALT -->
-  <section class="zone experience" id="experience" aria-labelledby="exp-title">
-    <div class="aqua-glow" aria-hidden="true"></div>
-    <div class="wrap">
-      <div class="section-head">
-        <div data-reveal="left">
-          <span class="eyebrow">WORK</span>
-          <h2 class="h2" id="exp-title">WORK EXPERIENCE</h2>
-        </div>
-      </div>
-
-      <ol class="timeline">
-        <li class="t-item now" data-reveal="left">
-          <div class="glass t-card"><span class="when">[20XX] — [NOW]</span><h3>[ROLE]</h3><span class="where">[COMPANY]</span><p>[IMPACT]</p></div>
-        </li>
-        <li class="t-item" data-reveal="right">
-          <div class="glass t-card"><span class="when">[20XX] — [20XX]</span><h3>[ROLE]</h3><span class="where">[COMPANY]</span><p>[IMPACT]</p></div>
-        </li>
-        <li class="t-item" data-reveal="left">
-          <div class="glass t-card"><span class="when">[20XX] — [20XX]</span><h3>[ROLE]</h3><span class="where">[COMPANY]</span><p>[IMPACT]</p></div>
-        </li>
-      </ol>
-    </div>
-
-    <div class="fog" style="bottom:40px; --fog-c: rgba(14,124,123,.16)" aria-hidden="true"></div>
-    <div class="basalt" aria-hidden="true">
-      <div data-reveal="far-left">
-        <svg viewBox="0 0 600 360" preserveAspectRatio="xMinYMax slice"><use href="#cols" /></svg>
-      </div>
-      <div data-reveal="far-right" style="--d:150ms">
-        <svg viewBox="0 0 600 360" preserveAspectRatio="xMaxYMax slice"><g transform="translate(600 0) scale(-1 1)"><use href="#cols" /></g></svg>
-      </div>
-    </div>
-  </section>
-
-  <!-- ABYSS — CONTACT -->
-  <section class="zone contact" id="contact" aria-labelledby="contact-title">
-    <div class="ember" aria-hidden="true"></div>
-    <div class="wrap">
-      <span class="eyebrow" data-reveal="up">CONTACT INFORMATION</span>
-      <h2 class="h2" id="contact-title" data-reveal="up" style="--d:100ms">LET'S CONNECT</h2>
-      <p data-reveal="up" style="--d:200ms">[AVAILABILITY]</p>
-      <ul class="socials" data-reveal="up" style="--d:300ms">
-        <li>
-          <a class="glass" href="https://github.com/priyanka-jason" aria-label="GitHub">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" /></svg>
-          </a>
-        </li>
-        <li>
-          <a class="glass" href="https://www.linkedin.com/in/priyanka-jason-20a890213" aria-label="LinkedIn">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z" /><rect x="2" y="9" width="4" height="12" /><circle cx="4" cy="4" r="2" /></svg>
-          </a>
-        </li>
-        <li>
-          <a class="glass" href="mailto:priyanka.yogejason@gmail.com" aria-label="Email">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
-          </a>
-        </li>
-        <li>
-  <a class="glass" href="https://scholar.google.ca/citations?user=6dUoBZ8AAAAJ&hl=en&oi=sra" aria-label="Google Scholar">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2 9l10 5 10-5-10-5z" /><path d="M6 11v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5" /><path d="M22 9v6" /></svg>
-  </a>
-</li>
+  <header class="nav glass" id="top-nav">
+    <a class="brand" href="#hero">Priyanka Jason</a>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="#about">ABOUT</a></li>
+        <li><a href="#projects">WORK</a></li>
+        <li><a href="#experience">PATH</a></li>
+        <li><a href="#contact">CONTACT</a></li>
       </ul>
-    </div>
-  </section>
+    </nav>
+  </header>
 
-</main>
+  <nav class="dots" aria-label="Section progress">
+    <a href="#hero" class="active"><span>Priyanka Jason</span></a>
+    <a href="#about"><span>ABOUT</span></a>
+    <a href="#projects"><span>WORK</span></a>
+    <a href="#experience"><span>PATH</span></a>
+    <a href="#contact"><span>CONTACT</span></a>
+  </nav>
 
-<script>
-(() => {
-  const reveal = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (e.isIntersecting) { e.target.classList.add('in'); reveal.unobserve(e.target); }
-    }
-  }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
-  document.querySelectorAll('[data-reveal]').forEach((el) => reveal.observe(el));
+  <main class="page">
 
-  const dots = [...document.querySelectorAll('.dots a')];
-  const spy = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      dots.forEach((d) => {
-        const on = d.getAttribute('href') === '#' + e.target.id;
-        d.classList.toggle('active', on);
-        on ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current');
-      });
-    }
-  }, { rootMargin: '-45% 0px -50% 0px' });
-  document.querySelectorAll('main > section[id]').forEach((s) => spy.observe(s));
+    <!-- ZONE 1 — GLACIER -->
+    <section class="zone hero" id="hero" aria-labelledby="hero-title">
+      <div class="sky-glow" aria-hidden="true"></div>
 
-  const nav = document.querySelector('.nav');
-  const hero = document.querySelector('.hero');
-  const range = document.querySelector('.range');
-  let ticking = false;
-  const onScroll = () => {
-    const y = window.scrollY;
-    const h = hero.offsetHeight;
-    nav.classList.toggle('scrolled', y > h * 0.55);
-    if (y < h) range.style.setProperty('--p', y.toFixed(1));
-    ticking = false;
-  };
-  addEventListener('scroll', () => {
-    if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
-  }, { passive: true });
-  onScroll();
-})();
-</script>
+      <div class="wrap">
+        <span class="eyebrow" data-reveal="up">Vancouver, BRITISH COLUMBIA</span>
+        <h1 id="hero-title" data-reveal="up" style="--d:120ms">PRIYANKA<br /><em>JASON</em></h1>
+        <p class="role" data-reveal="up" style="--d:260ms"><span>SOFTWARE ENGINEER</span><span>COMPUTER SCIENCE STUDENT
+            @ UBC</span></p>
+      </div>
+
+      <div class="range" aria-hidden="true">
+        <div class="layer" data-reveal="right" style="--d:100ms">
+          <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" style="--depth:.35">
+            <path fill="url(#gFar)"
+              d="M0 520V300l90-50 70 30 100-110 70 60 90-90 100 100 80-40 100-110 90 120 90-50 100 90 100-120 100 90 90-40 90 60 80-40v320Z" />
+            <g fill="#1D63B8" fill-opacity=".28">
+              <polygon points="260,170 330,230 310,300 275,250" />
+              <polygon points="420,140 520,240 490,300 440,230" />
+              <polygon points="700,90 790,210 760,280 715,190" />
+              <polygon points="1080,130 1180,220 1150,290 1095,220" />
+            </g>
+            <g fill="#FFFFFF" fill-opacity=".6">
+              <polygon points="700,90 672,140 655,160 690,132" />
+              <polygon points="420,140 398,175 388,188 412,166" />
+              <polygon points="1080,130 1058,168 1046,182 1070,160" />
+            </g>
+            <polyline fill="none" stroke="#FFFFFF" stroke-opacity=".75" stroke-width="1.2" stroke-linejoin="round"
+              points="0,300 90,250 160,280 260,170 330,230 420,140 520,240 600,200 700,90 790,210 880,160 980,250 1080,130 1180,220 1270,180 1360,240 1440,200" />
+          </svg>
+        </div>
+
+        <div class="layer" data-reveal="left" style="--d:280ms">
+          <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" style="--depth:.22">
+            <path fill="url(#gMid)"
+              d="M0 520V360l120-60 80 40 110-90 70 50 90-70 90 90 90-40 110-90 90 110 90-40 100 70 90-90 100 70 90-40 120 60v190Z" />
+            <g fill="#0A2239" fill-opacity=".45">
+              <polygon points="310,250 380,300 360,360 322,310" />
+              <polygon points="470,230 560,320 530,370 480,300" />
+              <polygon points="760,190 850,300 820,370 772,290" />
+              <polygon points="1130,240 1230,310 1200,370 1142,320" />
+            </g>
+            <polyline fill="none" stroke="#7BAFD4" stroke-opacity=".85" stroke-width="1.2" stroke-linejoin="round"
+              points="0,360 120,300 200,340 310,250 380,300 470,230 560,320 650,280 760,190 850,300 940,260 1040,330 1130,240 1230,310 1320,270 1440,330" />
+          </svg>
+        </div>
+
+        <div class="layer" data-reveal="right" style="--d:460ms">
+          <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" style="--depth:.12">
+            <path fill="url(#gNear)"
+              d="M0 520V400l140-50 90 70 130-90 90 60 90-30 100 70 120-70 120 60 110-50 110 70 110-60 110 40 120-40v140Z" />
+            <path fill="none" stroke="#7BAFD4" stroke-opacity=".25"
+              d="M360 330l12 70M760 360l10 70M990 370l10 80M140 350l6 60M1210 380l8 60" />
+            <polyline fill="none" stroke="#B8C4CC" stroke-opacity=".6" stroke-width="1" stroke-linejoin="round"
+              points="0,400 140,350 230,420 360,330 450,390 540,360 640,430 760,360 880,420 990,370 1100,440 1210,380 1320,420 1440,380" />
+          </svg>
+        </div>
+
+        <div class="layer" data-reveal="far-left" style="--d:640ms">
+          <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" style="--depth:.05">
+            <path fill="url(#gFg)" stroke="#7BAFD4" stroke-opacity=".45" d="M0 520V380l70 30 80-15 100 65 70 60Z" />
+          </svg>
+        </div>
+        <div class="layer" data-reveal="far-right" style="--d:720ms">
+          <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" style="--depth:.05">
+            <path fill="url(#gFg)" stroke="#7BAFD4" stroke-opacity=".45" d="M1440 520V370l-80 35-80-13-100 73-70 55Z" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="fog" style="bottom:-160px; --fog-c: rgba(184,196,204,.2)" aria-hidden="true"></div>
+
+      <a class="scroll-cue" href="#about" aria-label="Scroll to about">
+        <span>[SCROLL]</span><span class="track"></span>
+      </a>
+    </section>
+
+    <!-- ZONE 1→2 — MISTY FOREST -->
+    <section class="zone about" id="about" aria-labelledby="about-title">
+      <div class="wrap">
+        <div class="about-grid">
+          <div class="glass panel" data-reveal="left">
+            <h2 class="h2" id="about-title">EDUCATION</h2>
+            <div class="edu">
+              <div>
+                <h3>University of British Columbia</h3>
+                <span class="meta">Bachelor of Computer Science · Expected April 2028</span>
+                <p><b>Coursework:</b> Computation, Programs, and Programming · Models of Computation · Software
+                  Construction · Technical AI Safety</p>
+              </div>
+              <div>
+                <h3><br><br>University of Regina</h3>
+                <span class="meta">B.Sc. Psychology, High Honours · 2020 – 2024</span>
+                <p>GPA: 4.10/4.33</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass panel skills" data-reveal="right" style="--d:150ms">
+            <h2 class="h2" id="about-title">SKILLS</h2>
+            <h3>LANGUAGES</h3>
+            <ul class="tags">
+              <li>TypeScript</li>
+              <li>Python</li>
+              <li>C++</li>
+              <li>SQL</li>
+              <li>HTML</li>
+              <li>CSS
+              <li>JavaScript</li>
+            </ul>
+            <h3>FRAMEWORKS AND LIBRARIES</h3>
+            <ul class="tags">
+              <li>React</li>
+              <li>React Native</li>
+              <li>Expo</li>
+              <li>Node.js</li>
+              <li>Vite</li>
+              <li>NumPy</li>
+              <li>Pandas</li>
+              <li>Matplotlib</li>
+            </ul>
+            <h3>DATA AND BACKEND</h3>
+            <ul class="tags">
+              <li>PostgreSQL</li>
+              <li>PostGIS</li>
+              <li>Supabase</li>
+              <li>Row-Level Security</li>
+              <li>REST APIs</li>
+            </ul>
+            <h3>CLOUD AND TOOLS</h3>
+            <ul class="tags">
+              <li>AWS (Lambda, S3, Cognito)</li>
+              <li>Docker</li>
+              <li>Cloudflare Pages</li>
+              <li>Git</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="fog reverse" style="top:32%" aria-hidden="true"></div>
+
+      <div class="pines" aria-hidden="true">
+        <div data-reveal="up">
+          <svg viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax slice">
+            <path fill="#304040" fill-opacity=".8"
+              d="M0 340V230l160-40 200 30 180-60 180 50 200-40 180 40 160-30 180 40v120Z" />
+          </svg>
+        </div>
+        <div data-reveal="far-left" style="--d:100ms">
+          <svg viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax slice" fill="#587065" fill-opacity=".55">
+            <use href="#pine" x="20" y="130" width="84" height="210" />
+            <use href="#pine" x="90" y="100" width="96" height="240" />
+            <use href="#pine" x="170" y="160" width="72" height="180" />
+            <use href="#pine" x="230" y="120" width="88" height="220" />
+            <use href="#pine" x="310" y="180" width="64" height="160" />
+            <use href="#pine" x="370" y="200" width="56" height="140" />
+          </svg>
+        </div>
+        <div data-reveal="far-right" style="--d:180ms">
+          <svg viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax slice" fill="#587065" fill-opacity=".55">
+            <use href="#pine" x="1030" y="190" width="60" height="150" />
+            <use href="#pine" x="1090" y="140" width="80" height="200" />
+            <use href="#pine" x="1160" y="110" width="92" height="230" />
+            <use href="#pine" x="1240" y="150" width="76" height="190" />
+            <use href="#pine" x="1310" y="90" width="100" height="250" />
+            <use href="#pine" x="1390" y="140" width="80" height="200" />
+          </svg>
+        </div>
+        <div data-reveal="left" style="--d:300ms">
+          <svg viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax slice" fill="url(#gPine)">
+            <use href="#pine" x="-20" y="60" width="112" height="280" />
+            <use href="#pine" x="60" y="140" width="80" height="200" />
+            <use href="#pine" x="120" y="90" width="100" height="250" />
+            <use href="#pine" x="205" y="170" width="68" height="170" />
+            <use href="#pine" x="260" y="210" width="52" height="130" />
+          </svg>
+        </div>
+        <div data-reveal="right" style="--d:380ms">
+          <svg viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax slice" fill="url(#gPine)">
+            <use href="#pine" x="1140" y="200" width="56" height="140" />
+            <use href="#pine" x="1190" y="150" width="76" height="190" />
+            <use href="#pine" x="1255" y="80" width="104" height="260" />
+            <use href="#pine" x="1340" y="130" width="84" height="210" />
+            <use href="#pine" x="1400" y="60" width="112" height="280" />
+          </svg>
+        </div>
+      </div>
+      <div class="fog" style="bottom:-170px" aria-hidden="true"></div>
+    </section>
+
+    <!-- ZONE 2/3 — WET MOUNTAIN & WATERFALL -->
+    <section class="zone projects" id="projects" aria-labelledby="projects-title">
+      <div class="ridges" aria-hidden="true">
+        <div data-reveal="far-left">
+          <svg viewBox="0 0 1440 400" preserveAspectRatio="xMidYMid slice">
+            <path fill="url(#gRidge)" stroke="#C9D1C8" stroke-opacity=".22"
+              d="M0 400V120l120-60 100 80 80-50 120 110 100 60 80 140Z" />
+          </svg>
+        </div>
+        <div data-reveal="far-right" style="--d:150ms">
+          <svg viewBox="0 0 1440 400" preserveAspectRatio="xMidYMid slice">
+            <path fill="url(#gRidge)" stroke="#C9D1C8" stroke-opacity=".22"
+              d="M1440 400V80l-120-40-90 90-90-30-120 120-120 60-80 120Z" />
+          </svg>
+        </div>
+      </div>
+      <div class="falls" aria-hidden="true"></div>
+      <div class="fog" style="top:10%; --fog-c: rgba(201,209,200,.12)" aria-hidden="true"></div>
+
+      <div class="wrap">
+        <div class="section-head">
+          <div data-reveal="left">
+            <span class="eyebrow">PROJECTS</span>
+            <h2 class="h2" id="projects-title">Featured Projects</h2>
+          </div>
+          <p data-reveal="right">[SECTION NOTE]</p>
+        </div>
+
+        <div class="cards">
+          <article class="card glass" data-reveal="left">
+            <div class="card-art" data-n="01" aria-hidden="true"></div>
+            <div class="card-body">
+              <span class="idx">2026 · UBC BCS Hackathon</span>
+              <h3>Grocery Price Comparison Platform</h3>
+              <p>A full-stack app and website comparing grocery prices across five major retailers in Metro Vancouver. I
+                built a TypeScript pipeline that normalizes product sizes, calculates unit prices and compares
+                discounts. Users can build multi-store baskets, find low-cost item combinations, discover stores on a
+                map and save shopping lists.</p>
+              <ul class="tags">
+                <li>TypeScript</li>
+                <li>React</li>
+                <li>Node.js</li>
+                <li>Vite</li>
+                <li>Supabase</li>
+                <li>PostgreSQL</li>
+                <li>PostGIS</li>
+                <li>MapLibre</li>
+                <li>Cloudflare Pages</li>
+              </ul>
+              <div class="card-links">
+                <a class="card-link" href="https://banana-8qk.pages.dev/">WEBSITE
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    aria-hidden="true">
+                    <path d="M7 17 17 7M8 7h9v9"></path>
+                  </svg>
+                </a>
+                <a class="card-link" href="https://www.youtube.com/watch?v=DMX57-C-Brs">Demo
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    aria-hidden="true">
+                    <path d="M7 17 17 7M8 7h9v9"></path>
+                  </svg>
+                </a>
+                <a class="card-link" href="https://github.com/priyanka-jason/Banana" target="_blank"
+                  rel="noopener noreferrer">GitHub
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    aria-hidden="true">
+                    <path d="M7 17 17 7M8 7h9v9"></path>
+                  </svg>
+                </a>
+              </div>
+            </div>
+          </article>
+
+          <article class="card glass" data-reveal="right" style="--d:120ms">
+            <div class="card-art" data-n="02" aria-hidden="true"><span class="badge">Private · Internal</span></div>
+            <div class="card-body">
+              <span class="idx">Software Developer Intern</span>
+              <h3>Digital Identity Wallet (StimuliZ Digital)</h3>
+              <p>A cross-platform mobile wallet for identity and document management. I implemented credential issuance,
+                verification and revocation, with a blockchain integration hook for testing, and improved authentication
+                reliability with client-side validation and profile upserts.</p>
+              <ul class="tags">
+                <li>React Native</li>
+                <li>Expo</li>
+                <li>Supabase Auth</li>
+                <li>PostgreSQL</li>
+              </ul>
+              <div class="card-links">
+                <a class="card-link" href="https://www.stimuliz.ca/">COMPANY WEBSITE
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    aria-hidden="true">
+                    <path d="M7 17 17 7M8 7h9v9" />
+                  </svg>
+                </a>
+                <a class="card-link" href="https://www.stimuliz.ca/products#ssi-vs-traditional">Key features
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    aria-hidden="true">
+                    <path d="M7 17 17 7M8 7h9v9"></path>
+                  </svg>
+                </a>
+              </div>
+            </div>
+          </article>
+
+          <article class="card glass" data-reveal="left">
+            <div class="card-art" data-n="03" aria-hidden="true"></div>
+            <div class="card-body">
+              <span class="idx">2026 · Personal Project</span>
+              <h3>Multi-Stop Route Optimization Extension</h3>
+              <p>A Chrome extension that extracts Google Maps locations and turns them into structured multi-stop route plans. It uses fault-tolerant DOM and URL parsing, deduplication, heuristic filtering and error handling.</p>
+              <ul class="tags">
+                <li>JavaScript</li>
+                <li>HTML</li>
+                <li>CSS</li>
+                <li>Chrome Extensions API (Manifest V3)</li>
+                <li>DOM APIs</li>
+              </ul>
+              <a class="card-link" href="https://github.com/priyanka-jason/find-my-way">GITHUB
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  aria-hidden="true">
+                  <path d="M7 17 17 7M8 7h9v9" />
+                </svg>
+              </a>
+            </div>
+          </article>
+
+          <article class="card glass" data-reveal="right" style="--d:120ms">
+            <div class="card-art" data-n="04" aria-hidden="true"></div>
+            <div class="card-body">
+              <span class="idx">2027 · Personal Project</span>
+              <h3>Portfolio Website</h3>
+              <p>A portfolio website built with HTML and CSS. Features a modern design, smooth animations, and a clean layout.</p>
+              <ul class="tags">
+                <li>HTML</li>
+                <li>CSS</li>
+              </ul>
+              <a class="card-link" href="https://github.com/priyanka-jason/my-portfolio">GITHUB
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  aria-hidden="true">
+                  <path d="M7 17 17 7M8 7h9v9" />
+                </svg>
+              </a>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="fog reverse" style="bottom:-160px; --fog-c: rgba(123,175,212,.14)" aria-hidden="true"></div>
+    </section>
+
+    <!-- ZONE 3 — DEEP AQUA & WET BASALT -->
+    <section class="zone experience" id="experience" aria-labelledby="exp-title">
+      <div class="aqua-glow" aria-hidden="true"></div>
+      <div class="wrap">
+        <div class="section-head">
+          <div data-reveal="left">
+            <span class="eyebrow">WORK</span>
+            <h2 class="h2" id="exp-title">WORK EXPERIENCE</h2>
+          </div>
+        </div>
+
+        <ol class="timeline">
+          <li class="t-item now" data-reveal="left">
+            <div class="glass t-card"><span class="when">AUGUST 2025 — AUGUST 2026</span>
+              <h3>Software Developer Intern</h3><span class="where">StimuliZ Digital</span>
+              <ul class="points">
+              <li>Built a cross-platform mobile ID wallet with Expo and React Native, backed by Supabase Auth and PostgreSQL.</li>
+              <li>Implemented credential issuance, verification and revocation flows.</li>
+              <li>Helped design and start a Platform-as-a-Service web app, including frontend setup.</li>
+              <li>Applied AWS Amplify, Lambda, API Gateway, S3 and Cognito to the cloud architecture.</li>
+            </ul>
+            </div>
+          </li>
+          <li class="t-item" data-reveal="right">
+            <div class="glass t-card"><span class="when">NOVEMBER 2024 — MARCH 2025</span>
+              <h3>Administrative Assistant</h3><span class="where">APEGS</span>
+              <p>Automated bulk file renaming with Power Automate, cutting a 5-minute task to 5 seconds.</p>
+            </div>
+          </li>
+          <li class="t-item" data-reveal="left">
+            <div class="glass t-card"><span class="when">SEPTEMBER 2024 — APRIL 2025</span>
+              <h3>Medical Office Assistant</h3><span class="where">YQR Women's Clinic</span>
+              <p>Built digital intake forms and workflows that cut appointment time by 33%.</p>
+            </div>
+          </li>
+          <li class="t-item" data-reveal="right">
+            <div class="glass t-card"><span class="when">MAY 2023 — AUGUST 2023</span>
+              <h3>NSERC Research Project</h3><span class="where">University of Regina</span>
+              <p>Wrote Excel VBA macros that cut eye-tracking coding from about 45 minutes to 10 seconds per participant.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <div class="fog" style="bottom:40px; --fog-c: rgba(14,124,123,.16)" aria-hidden="true"></div>
+      <div class="basalt" aria-hidden="true">
+        <div data-reveal="far-left">
+          <svg viewBox="0 0 600 360" preserveAspectRatio="xMinYMax slice">
+            <use href="#cols" />
+          </svg>
+        </div>
+        <div data-reveal="far-right" style="--d:150ms">
+          <svg viewBox="0 0 600 360" preserveAspectRatio="xMaxYMax slice">
+            <g transform="translate(600 0) scale(-1 1)">
+              <use href="#cols" />
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABYSS — CONTACT -->
+    <section class="zone contact" id="contact" aria-labelledby="contact-title">
+      <div class="ember" aria-hidden="true"></div>
+      <div class="wrap">
+        <span class="eyebrow" data-reveal="up">CONTACT INFORMATION</span>
+        <h2 class="h2" id="contact-title" data-reveal="up" style="--d:100ms">LET'S CONNECT</h2>
+        <p data-reveal="up" style="--d:200ms" class="in"><a class="mail"
+            href="mailto:priyanka.yogejason@gmail.com">priyanka.yogejason@gmail.com</a></p>
+        <ul class="socials" data-reveal="up" style="--d:300ms">
+          <li>
+            <a class="glass" href="https://github.com/priyanka-jason" aria-label="GitHub">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path
+                  d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+                <path d="M9 18c-4.51 2-5-2-7-2" />
+              </svg>
+            </a>
+          </li>
+          <li>
+            <a class="glass" href="https://www.linkedin.com/in/priyanka-jason-20a890213" aria-label="LinkedIn">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z" />
+                <rect x="2" y="9" width="4" height="12" />
+                <circle cx="4" cy="4" r="2" />
+              </svg>
+            </a>
+          </li>
+          <li>
+            <a class="glass" href="mailto:priyanka.yogejason@gmail.com" aria-label="Email">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+              </svg>
+            </a>
+          </li>
+          <li>
+            <a class="glass" href="https://scholar.google.ca/citations?user=6dUoBZ8AAAAJ&hl=en&oi=sra"
+              aria-label="Google Scholar">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4 2 9l10 5 10-5-10-5z" />
+                <path d="M6 11v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5" />
+                <path d="M22 9v6" />
+              </svg>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+      (() => {
+        const reveal = new IntersectionObserver((entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) { e.target.classList.add('in'); reveal.unobserve(e.target); }
+          }
+        }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+        document.querySelectorAll('[data-reveal]').forEach((el) => reveal.observe(el));
+
+        const dots = [...document.querySelectorAll('.dots a')];
+        const spy = new IntersectionObserver((entries) => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            dots.forEach((d) => {
+              const on = d.getAttribute('href') === '#' + e.target.id;
+              d.classList.toggle('active', on);
+              on ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current');
+            });
+          }
+        }, { rootMargin: '-45% 0px -50% 0px' });
+        document.querySelectorAll('main > section[id]').forEach((s) => spy.observe(s));
+
+        const nav = document.querySelector('.nav');
+        const hero = document.querySelector('.hero');
+        const range = document.querySelector('.range');
+        let ticking = false;
+        const onScroll = () => {
+          const y = window.scrollY;
+          const h = hero.offsetHeight;
+          nav.classList.toggle('scrolled', y > h * 0.55);
+          if (y < h) range.style.setProperty('--p', y.toFixed(1));
+          ticking = false;
+        };
+        addEventListener('scroll', () => {
+          if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
+        }, { passive: true });
+        onScroll();
+      })();
+  </script>
 </body>
+
 </html>
