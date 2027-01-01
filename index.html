@@ -732,7 +732,16 @@
       const ridges = [...document.querySelectorAll('.range .layer svg')]
         .map((svg) => ({ svg, line: svg.querySelector('polyline') }))
         .filter((o) => o.line)
-        .map(({ svg, line }) => makeRidge(svg, line.getAttribute('points').trim().split(/\s+/).map((p) => p.split(',').map(Number)), HERO_RIDGE));
+        .map(({ svg, line }) => {
+          let pts = line.getAttribute('points').trim().split(/\s+/).map((p) => p.split(',').map(Number));
+          const isNear = svg.querySelector('path[fill="url(#gNear)"]');
+          if (isNear) {
+            const r = makeRidge(svg, pts, Object.assign({}, HERO_RIDGE, { drain: 0, noRightSlider: true }));
+            r.valley[12] = 0;
+            return r;
+          }
+          return makeRidge(svg, pts, HERO_RIDGE);
+        });
 
       // Top edge of the forest hill path in .pines (viewBox 1440x340); only part of the rain lands so foreground rain still falls past it
       const GROUND_PTS = [[0, 230], [160, 190], [360, 220], [540, 160], [720, 210], [920, 170], [1100, 210], [1260, 180], [1440, 220]];
@@ -759,6 +768,7 @@
         for (let i = 0; i < R.n - 1; i++) if (u < R.ux[i + 1]) return i;
         return -1;
       }
+
       function ridgeUY(R, u, i) {
         const t = (u - R.ux[i]) / (R.ux[i + 1] - R.ux[i]);
         return R.uy[i] + (R.uy[i + 1] - R.uy[i]) * t;
@@ -784,6 +794,7 @@
       }
 
       function addSlider(R, u, r) {
+        if (R.noRightSlider && u >= 1210) return;
         if (sliders.length < MAX_SLIDERS) sliders.push({ R, u, r, v: 0 });
       }
 
