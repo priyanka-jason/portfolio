@@ -828,11 +828,27 @@
         return { vx, vy, h, wl, wr, sy: vy - h };
       }
 
+      const pineTrees = [...document.querySelectorAll('.pines use')].map((use) => ({
+        x: parseFloat(use.getAttribute('x')) || 0,
+        y: parseFloat(use.getAttribute('y')) || 0,
+        w: parseFloat(use.getAttribute('width')) || 0,
+        h: parseFloat(use.getAttribute('height')) || 0,
+      }));
+
+      function isBehindTree(u, v) {
+        for (const t of pineTrees) {
+          if (u >= t.x && u <= t.x + t.w && v >= t.y && v <= t.y + t.h) return true;
+        }
+        return false;
+      }
+
       function drawRidges(now) {
         for (const R of ridges) {
           if (!R.on) continue;
+          const isGround = R.svg && R.svg.closest('.pines');
           for (let j = 1; j < R.n - 1; j++) {
             if (!R.valley[j] || R.pools[j] < 0.03) continue;
+            if (isGround && isBehindTree(R.ux[j], R.uy[j])) continue;
             const g = poolGeom(R, j, R.pools[j]);
             if (g.wl + g.wr < 1.5) continue;
             const x0 = g.vx - g.wl, x1 = g.vx + g.wr;
@@ -863,6 +879,8 @@
           if (!R.on) continue;
           const i = segAt(R, sl.u);
           if (i < 0) continue;
+          const isGround = R.svg && R.svg.closest('.pines');
+          if (isGround && isBehindTree(sl.u, ridgeUY(R, sl.u, i))) continue;
           const x = R.ox + sl.u * R.s;
           const y = R.oy + ridgeUY(R, sl.u, i) * R.s;
           const ang = Math.atan2(R.uy[i + 1] - R.uy[i], R.ux[i + 1] - R.ux[i]);
