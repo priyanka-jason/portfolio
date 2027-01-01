@@ -902,14 +902,52 @@
       });
 
       const basaltMaps = new Map();
+      function getTransformOffset(st) {
+        const tr = st ? st.transform : null;
+        if (!tr || tr === 'none') return { x: 0, y: 0 };
+        let m = tr.match(/^matrix\((.+)\)$/);
+        if (m) {
+          const p = m[1].split(',');
+          return { x: parseFloat(p[4]) || 0, y: parseFloat(p[5]) || 0 };
+        }
+        m = tr.match(/^matrix3d\((.+)\)$/);
+        if (m) {
+          const p = m[1].split(',');
+          return { x: parseFloat(p[12]) || 0, y: parseFloat(p[13]) || 0 };
+        }
+        return { x: 0, y: 0 };
+      }
+
+      function updateBoxSurface(s) {
+        if (s.type !== 'box' || !s.el) return;
+        const target = s.el.closest('[data-reveal]') || s.el;
+        const r = s.el.getBoundingClientRect();
+        const tSt = window.getComputedStyle(target);
+        const elSt = s.el !== target ? window.getComputedStyle(s.el) : tSt;
+
+        const tOff = getTransformOffset(tSt);
+        const elOff = s.el !== target ? getTransformOffset(elSt) : { x: 0, y: 0 };
+        const hasIn = target.classList.contains('in') || s.el.classList.contains('in');
+        const tx = hasIn ? tOff.x + elOff.x : 0;
+        const ty = hasIn ? tOff.y + elOff.y : 0;
+
+        const targetOp = parseFloat(tSt.opacity);
+        const elOp = s.el !== target ? parseFloat(elSt.opacity) : 1;
+        s.op = (isNaN(targetOp) ? 1 : targetOp) * (isNaN(elOp) ? 1 : elOp);
+
+        s.left = r.left + tx;
+        s.top = r.top + scroll + ty;
+        s.w = r.width;
+        s.h = r.height;
+        s.rad = s.shape === 'circle' ? r.width / 2 : Math.min(CARD_RADIUS, r.width / 3);
+      }
+
       function measureSurfaces() {
         basaltMaps.clear();
         const bandTop = scroll - H - 40, bandBottom = scroll + H * 2 + 40;
         for (const s of surfaces) {
           if (s.type === 'box') {
-            const r = s.el.getBoundingClientRect();
-            s.left = r.left; s.top = r.top + scroll; s.w = r.width; s.h = r.height;
-            s.rad = s.shape === 'circle' ? r.width / 2 : Math.min(CARD_RADIUS, r.width / 3);
+            updateBoxSurface(s);
           } else if (s.type === 'text') {
             const L = readLine(s.line);
             s.left = L.left; s.top = L.top; s.w = L.on ? L.right - L.left : 0; s.h = L.bottom - L.top;
@@ -925,8 +963,9 @@
             s.w = Math.max(0, cr - cl);
             s.left = cl; s.slope = slope; s.top = ay + slope * (cl - ax); s.h = s.runLen;
           }
-          s.band = s.w > 0 && s.top + s.h > bandTop && s.top < bandBottom;
-          s.on = s.w > 0 && s.top + s.h > scroll - 20 && s.top - 20 < scroll + H;
+          const op = s.op !== undefined ? s.op : 1;
+          s.band = s.w > 0 && op > 0.01 && s.top + s.h > bandTop && s.top < bandBottom;
+          s.on = s.w > 0 && op > 0.01 && s.top + s.h > scroll - 20 && s.top - 20 < scroll + H;
         }
       }
 
@@ -1015,9 +1054,14 @@
       function drawSurfaces(now) {
         for (const s of surfaces) {
           if (!s.on) continue;
+          if (s.type === 'box' && s.el) {
+            updateBoxSurface(s);
+          }
+          const op = s.op !== undefined ? s.op : 1;
+          if (op < 0.01) continue;
           const left = s.left, right = s.left + s.w, top = s.top;
           if (s.film && s.wet > 0.03) {
-            const a = s.wet;
+            const a = s.wet * op;
             const rad = s.rad;
             const shimmer = 0.15 + 0.7 * ((now * 0.00008 + Math.abs(left % 97) / 97) % 1);
             const g = ctx.createLinearGradient(left, 0, right, 0);
