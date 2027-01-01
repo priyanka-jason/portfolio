@@ -85,10 +85,14 @@
   </svg>
 
   <div class="rain" aria-hidden="true"><span></span><span></span></div>
+  <canvas id="weather-canvas" aria-hidden="true"></canvas>
 
   <header class="nav glass" id="top-nav">
     <a class="brand" href="#hero">Priyanka Jason</a>
-    <nav aria-label="Primary">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Open menu">
+      <span></span><span></span><span></span>
+    </button>
+    <nav aria-label="Primary" id="nav-menu">
       <ul>
         <li><a href="#about">ABOUT</a></li>
         <li><a href="#projects">WORK</a></li>
@@ -315,7 +319,6 @@
           </svg>
         </div>
       </div>
-      <div class="falls" aria-hidden="true"></div>
       <div class="fog" style="top:10%; --fog-c: rgba(201,209,200,.12)" aria-hidden="true"></div>
 
       <div class="wrap">
@@ -600,7 +603,877 @@
           if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
         }, { passive: true });
         onScroll();
+
+        const toggle = nav.querySelector('.nav-toggle');
+        const setMenu = (open) => {
+          nav.classList.toggle('open', open);
+          toggle.setAttribute('aria-expanded', String(open));
+          toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        };
+        if (toggle) {
+          toggle.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+          nav.querySelectorAll('#nav-menu a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+          addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); toggle.focus(); }
+          });
+          matchMedia('(min-width: 768px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
+        }
       })();
+  </script>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('weather-canvas');
+      const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+      if (!ctx || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      document.documentElement.classList.add('weather-on');
+
+      const heroSection = document.getElementById('hero');
+      const heroTitle = document.getElementById('hero-title');
+      const contactTitle = document.getElementById('contact-title');
+      const socialsList = document.querySelector('.socials');
+      const measureCtx = document.createElement('canvas').getContext('2d');
+
+      const STEP = 1000 / 60;
+      const COL = 6;
+      const SPLASH_CAP = 160;
+      const MAX_PARTICLES = 520;
+      const MAX_SLIDERS = 140;
+      const WIND = -0.14;
+      const CARD_RADIUS = 18;
+      const BUCKETS = [
+        { alpha: 0.22, width: 0.7, speed: 11, len: 10 },
+        { alpha: 0.34, width: 0.95, speed: 15, len: 16 },
+        { alpha: 0.5, width: 1.25, speed: 20, len: 24 },
+      ];
+      const GRAVITY = { splash: 0.32, hero: 0.26, drip: 0.26, mist: -0.006, run: 0, trickle: 0.012 };
+      const DECAY = { splash: 0.004, hero: 0.02, drip: 0.002, mist: 0.014, run: 0.0015, trickle: 0.005 };
+      const COLOR = {
+        splash: 'rgb(201, 231, 240)',
+        hero: 'rgb(184, 214, 230)',
+        drip: 'rgb(184, 214, 230)',
+        mist: 'rgb(234, 241, 244)',
+        run: 'rgb(201, 231, 240)',
+        trickle: 'rgb(201, 231, 240)',
+      };
+
+      let W = 0, H = 0, poolH = 0, baseY = 0, pageBottomY = 0, poolActive = false;
+      let heights = new Float32Array(0), vels = heights, leftD = heights, rightD = heights;
+      let raf = 0, last = 0, acc = 0, scroll = 0, lastScroll = 0, seeded = false;
+      const drops = [];
+      const particles = [];
+      const sliders = [];
+      const pointer = { x: 0, y: 0, px: 0, py: 0, moved: false, seen: false };
+
+      const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+      const rand = (a, b) => a + Math.random() * (b - a);
+
+      /* ---------- tight text lines (cap-height top edge, not the line box) ---------- */
+      function textLine(node, styleEl) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return { range, styleEl, ratio: 0.12, left: 0, right: 0, top: 0, bottom: 0, on: false };
+      }
+      const heroLines = [];
+      if (heroTitle) {
+        for (const n of heroTitle.childNodes) {
+          if (!n.textContent.trim()) continue;
+          if (n.nodeType === 3) heroLines.push(textLine(n, heroTitle));
+          else if (n.nodeType === 1 && n.tagName !== 'BR') heroLines.push(textLine(n, n));
+        }
+      }
+      const contactLine = contactTitle ? textLine(contactTitle, contactTitle) : null;
+
+      // Share of the text box above the capitals, from the font's own metrics
+      function measureCaps(line) {
+        const cs = getComputedStyle(line.styleEl);
+        measureCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const m = measureCtx.measureText(line.range.toString().trim() || 'M');
+        const fa = m.fontBoundingBoxAscent, fd = m.fontBoundingBoxDescent, ca = m.actualBoundingBoxAscent;
+        line.ratio = fa && ca && fa + fd > 0 ? clamp((fa - ca) / (fa + fd), 0, 0.5) : 0.12;
+      }
+      function measureAllCaps() {
+        heroLines.forEach(measureCaps);
+        if (contactLine) measureCaps(contactLine);
+      }
+
+      function readLine(line) {
+        let best = null;
+        for (const c of line.range.getClientRects()) if (!best || c.width > best.width) best = c;
+        if (!best || best.width < 4) { line.on = false; return line; }
+        line.on = true;
+        line.left = best.left;
+        line.right = best.right;
+        line.top = best.top + scroll + best.height * line.ratio;
+        line.bottom = best.bottom + scroll;
+        return line;
+      }
+
+      /* ---------- SVG → document coordinates (viewBox + preserveAspectRatio slice) ---------- */
+      function svgMap(svg, vw, vh, ax, ay) {
+        const r = svg.getBoundingClientRect();
+        if (!r.width || !r.height) return null;
+        const s = Math.max(r.width / vw, r.height / vh);
+        return { s, ox: r.left + (r.width - vw * s) * ax, oy: r.top + scroll + (r.height - vh * s) * ay, clipL: r.left, clipR: r.right };
+      }
+
+      /* ---------- Zone 1 mountain ridges, Zone 2 forest ground & their crevice pools ---------- */
+      function makeRidge(svg, pts, opts) {
+        const n = pts.length;
+        const ux = new Float32Array(n), uy = new Float32Array(n);
+        pts.forEach(([x, y], i) => { ux[i] = x; uy[i] = y; });
+        const valley = new Uint8Array(n);
+        for (let i = 1; i < n - 1; i++) if (uy[i] > uy[i - 1] && uy[i] > uy[i + 1]) valley[i] = 1;
+        return Object.assign({ svg, n, ux, uy, valley, pools: new Float32Array(n), xs: new Float32Array(n), ys: new Float32Array(n), s: 1, ox: 0, oy: 0, clipL: 0, clipR: 0, on: false, near: false }, opts);
+      }
+      // Crevice pools fill only from droplets sliding into them and stop growing at this level
+      const maxCreviceDepth = 1;
+      const HERO_RIDGE = { zone: heroSection, vw: 1440, vh: 520, drain: 0.00018, poolH: 8, hitP: 1, catchP: 0.45, splashP: 0.1 };
+      const ridges = [...document.querySelectorAll('.range .layer svg')]
+        .map((svg) => ({ svg, line: svg.querySelector('polyline') }))
+        .filter((o) => o.line)
+        .map(({ svg, line }) => makeRidge(svg, line.getAttribute('points').trim().split(/\s+/).map((p) => p.split(',').map(Number)), HERO_RIDGE));
+
+      // Top edge of the forest hill path in .pines (viewBox 1440x340); only part of the rain lands so foreground rain still falls past it
+      const GROUND_PTS = [[0, 230], [160, 190], [360, 220], [540, 160], [720, 210], [920, 170], [1100, 210], [1260, 180], [1440, 220]];
+      const groundSvg = document.querySelector('.pines > div:first-child svg');
+      if (groundSvg) {
+        ridges.push(makeRidge(groundSvg, GROUND_PTS, { zone: groundSvg.closest('section'), vw: 1440, vh: 340, drain: 0.0015, poolH: 4.5, hitP: 0.5, catchP: 0.3, splashP: 0.06 }));
+      }
+
+      function readRidges() {
+        for (const R of ridges) {
+          const zr = R.zone ? R.zone.getBoundingClientRect() : null;
+          R.near = !!zr && zr.bottom > -H && zr.top < H * 2;
+          R.on = !!zr && zr.bottom > 0 && zr.top < H;
+          if (!R.near) continue;
+          const m = svgMap(R.svg, R.vw, R.vh, 0.5, 1);
+          if (!m) { R.near = R.on = false; continue; }
+          R.s = m.s; R.ox = m.ox; R.oy = m.oy; R.clipL = m.clipL; R.clipR = m.clipR;
+          for (let i = 0; i < R.n; i++) { R.xs[i] = m.ox + R.ux[i] * m.s; R.ys[i] = m.oy + R.uy[i] * m.s; }
+        }
+      }
+
+      function segAt(R, u) {
+        if (u < R.ux[0] || u >= R.ux[R.n - 1]) return -1;
+        for (let i = 0; i < R.n - 1; i++) if (u < R.ux[i + 1]) return i;
+        return -1;
+      }
+      function ridgeUY(R, u, i) {
+        const t = (u - R.ux[i]) / (R.ux[i + 1] - R.ux[i]);
+        return R.uy[i] + (R.uy[i + 1] - R.uy[i]) * t;
+      }
+
+      function hitRidges(x, y0, y1) {
+        let bestR = null, bestY = Infinity, bestU = 0;
+        for (const R of ridges) {
+          if (!R.near || x < R.clipL || x > R.clipR) continue;
+          const u = (x - R.ox) / R.s;
+          const i = segAt(R, u);
+          if (i < 0) continue;
+          const ry = R.oy + ridgeUY(R, u, i) * R.s;
+          if (y0 < ry && y1 >= ry && ry < bestY) {
+            if (R.hitP < 1 && Math.random() > R.hitP) continue;
+            bestY = ry; bestR = R; bestU = u;
+          }
+        }
+        if (!bestR) return false;
+        if (Math.random() < bestR.catchP) addSlider(bestR, bestU, rand(0.7, 1.3));
+        if (Math.random() < bestR.splashP) spawn('splash', x, bestY, rand(-0.8, 0.8), -rand(0.8, 1.8), rand(0.4, 0.8));
+        return true;
+      }
+
+      function addSlider(R, u, r) {
+        if (sliders.length < MAX_SLIDERS) sliders.push({ R, u, r, v: 0 });
+      }
+
+      // Droplets follow the exact slope of the ridge line downhill and collect in the V-shaped crevices
+      function updateRidges(f) {
+        for (let k = sliders.length - 1; k >= 0; k--) {
+          const sl = sliders[k];
+          const R = sl.R;
+          const i = segAt(R, sl.u);
+          if (i < 0) { sliders[k] = sliders[sliders.length - 1]; sliders.pop(); continue; }
+          const du = R.ux[i + 1] - R.ux[i], dv = R.uy[i + 1] - R.uy[i];
+          const len = Math.hypot(du, dv) || 1;
+          const dir = dv > 0 ? 1 : -1;
+          const sin = Math.abs(dv) / len, cos = du / len;
+          sl.v = Math.min(2.2, sl.v * Math.pow(0.97, f) + 0.07 * sin * f);
+          sl.u += (dir * sl.v * cos * f) / R.s;
+          sl.r -= 0.0006 * f;
+          const j = dir > 0 ? i + 1 : i;
+          const passed = dir > 0 ? sl.u >= R.ux[j] : sl.u <= R.ux[j];
+          let dead = sl.r < 0.4;
+          if (!dead && passed) {
+            if (R.valley[j]) { R.pools[j] = Math.min(maxCreviceDepth, R.pools[j] + 0.07 * sl.r); dead = true; }
+            else if (j === 0 || j === R.n - 1) dead = true;
+          }
+          if (dead) { sliders[k] = sliders[sliders.length - 1]; sliders.pop(); }
+        }
+
+        for (const R of ridges) {
+          for (let j = 1; j < R.n - 1; j++) {
+            if (!R.valley[j]) continue;
+            R.pools[j] = Math.max(0, R.pools[j] - R.drain * f);
+          }
+        }
+      }
+
+      function poolGeom(R, j, vol) {
+        const vx = R.xs[j], vy = R.ys[j];
+        const h = R.poolH * Math.sqrt(clamp(vol, 0, 1)) * R.s;
+        const dyL = vy - R.ys[j - 1], dyR = vy - R.ys[j + 1];
+        const wl = dyL > 0 ? Math.min(40, (h * (vx - R.xs[j - 1])) / dyL) : 0;
+        const wr = dyR > 0 ? Math.min(40, (h * (R.xs[j + 1] - vx)) / dyR) : 0;
+        return { vx, vy, h, wl, wr, sy: vy - h };
+      }
+
+      function drawRidges(now) {
+        for (const R of ridges) {
+          if (!R.on) continue;
+          for (let j = 1; j < R.n - 1; j++) {
+            if (!R.valley[j] || R.pools[j] < 0.03) continue;
+            const g = poolGeom(R, j, R.pools[j]);
+            if (g.wl + g.wr < 1.5) continue;
+            const x0 = g.vx - g.wl, x1 = g.vx + g.wr;
+            const sag = g.h * 0.3;
+            ctx.beginPath();
+            ctx.moveTo(x0, g.sy);
+            ctx.lineTo(g.vx, g.vy);
+            ctx.lineTo(x1, g.sy);
+            ctx.quadraticCurveTo(g.vx, g.sy + sag, x0, g.sy);
+            ctx.fillStyle = 'rgba(123, 175, 212, 0.62)';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(x0, g.sy);
+            ctx.quadraticCurveTo(g.vx, g.sy + sag, x1, g.sy);
+            ctx.strokeStyle = 'rgba(234, 241, 244, 0.9)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            const t = (now * 0.0004 + j * 0.37) % 1;
+            const gx = x0 + (x1 - x0) * t;
+            ctx.fillStyle = `rgba(255, 255, 255, ${0.5 + 0.5 * Math.sin(t * Math.PI)})`;
+            ctx.beginPath();
+            ctx.arc(gx, g.sy + sag * 4 * t * (1 - t) * 0.5, 0.9, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        for (const sl of sliders) {
+          const R = sl.R;
+          if (!R.on) continue;
+          const i = segAt(R, sl.u);
+          if (i < 0) continue;
+          const x = R.ox + sl.u * R.s;
+          const y = R.oy + ridgeUY(R, sl.u, i) * R.s;
+          const ang = Math.atan2(R.uy[i + 1] - R.uy[i], R.ux[i + 1] - R.ux[i]);
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(ang);
+          ctx.fillStyle = 'rgba(123, 175, 212, 0.75)';
+          ctx.beginPath();
+          ctx.ellipse(0, -sl.r * 0.6, sl.r * 1.5, sl.r * 0.85, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+          ctx.beginPath();
+          ctx.arc(-sl.r * 0.4, -sl.r * 0.95, Math.max(0.35, sl.r * 0.35), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      /* ---------- bead surfaces: glass cards, contact widgets, basalt columns ---------- */
+      const surfaces = [];
+      function surface(type, extra) {
+        const s = { type, beads: [], wet: 0, left: 0, top: 0, w: 0, h: 0, rad: 0, slope: 0, on: false, band: false, film: false, absorb: false, runLen: 40 };
+        surfaces.push(Object.assign(s, extra));
+        return s;
+      }
+      document.querySelectorAll('.panel.glass, .card.glass, .t-card.glass').forEach((el) => surface('box', { el, shape: 'card', film: true, absorb: true }));
+      document.querySelectorAll('.socials > li > a').forEach((el) => surface('box', { el, shape: 'circle', absorb: true }));
+
+      const COL_TOPS = [[0, 60, 70, 75], [70, 110, 130, 98], [130, 150, 210, 164], [210, 190, 265, 180], [265, 230, 335, 238], [335, 265, 385, 260], [385, 290, 445, 298], [445, 315, 490, 310], [490, 335, 550, 338]];
+      const basaltSvgs = [...document.querySelectorAll('.basalt svg')];
+      basaltSvgs.forEach((svg, k) => {
+        const mirror = k === 1;
+        for (const [x0, y0, x1, y1] of COL_TOPS) {
+          const seg = mirror ? [600 - x1, y1, 600 - x0, y0] : [x0, y0, x1, y1];
+          surface('seg', { svg, seg, align: mirror ? 1 : 0, runLen: 46 });
+        }
+      });
+
+      const basaltMaps = new Map();
+      function measureSurfaces() {
+        basaltMaps.clear();
+        const bandTop = scroll - H - 40, bandBottom = scroll + H * 2 + 40;
+        for (const s of surfaces) {
+          if (s.type === 'box') {
+            const r = s.el.getBoundingClientRect();
+            s.left = r.left; s.top = r.top + scroll; s.w = r.width; s.h = r.height;
+            s.rad = s.shape === 'circle' ? r.width / 2 : Math.min(CARD_RADIUS, r.width / 3);
+          } else if (s.type === 'text') {
+            const L = readLine(s.line);
+            s.left = L.left; s.top = L.top; s.w = L.on ? L.right - L.left : 0; s.h = L.bottom - L.top;
+          } else {
+            let m = basaltMaps.get(s.svg);
+            if (m === undefined) { m = svgMap(s.svg, 600, 360, s.align, 1); basaltMaps.set(s.svg, m); }
+            if (!m) { s.w = 0; s.band = s.on = false; continue; }
+            const [x0, y0, x1, y1] = s.seg;
+            const ax = m.ox + x0 * m.s, bx = m.ox + x1 * m.s;
+            const ay = m.oy + y0 * m.s, by = m.oy + y1 * m.s;
+            const slope = (by - ay) / (bx - ax || 1);
+            const cl = Math.max(ax, m.clipL), cr = Math.min(bx, m.clipR);
+            s.w = Math.max(0, cr - cl);
+            s.left = cl; s.slope = slope; s.top = ay + slope * (cl - ax); s.h = s.runLen;
+          }
+          s.band = s.w > 0 && s.top + s.h > bandTop && s.top < bandBottom;
+          s.on = s.w > 0 && s.top + s.h > scroll - 20 && s.top - 20 < scroll + H;
+        }
+      }
+
+      function edgeY(x, w, rad) {
+        if (x < rad) return rad - Math.sqrt(Math.max(0, rad * rad - (rad - x) * (rad - x)));
+        if (x > w - rad) { const e = x - (w - rad); return rad - Math.sqrt(Math.max(0, rad * rad - e * e)); }
+        return 0;
+      }
+      function topAt(s, x) {
+        if (s.type === 'box') return s.top + edgeY(clamp(x, 0, s.w), s.w, s.rad);
+        if (s.type === 'seg') return s.top + s.slope * x;
+        return s.top;
+      }
+      function slopeAt(s, x) {
+        if (s.type === 'seg') return s.slope;
+        if (s.type === 'text') return 0;
+        const a = clamp(x - 0.5, 0, s.w), b = clamp(x + 0.5, 0, s.w);
+        return b > a ? (edgeY(b, s.w, s.rad) - edgeY(a, s.w, s.rad)) / (b - a) : 0;
+      }
+
+      function addBead(s, x) {
+        s.wet = Math.min(1, s.wet + 0.05);
+        for (const b of s.beads) {
+          if (Math.abs(b.x - x) < b.r + 2) { b.r = Math.min(3.4, Math.sqrt(b.r * b.r + 0.6)); return; }
+        }
+        if (s.beads.length < 28) s.beads.push({ x, r: rand(0.7, 1.2), vx: 0 });
+      }
+
+      // Each drop decides once (d.pass) whether it slips behind glass cards, so half the rain keeps falling into the space below them
+      function hitSurfaces(x, y0, y1, pass) {
+        for (const s of surfaces) {
+          if (!s.band || (pass && s.shape === 'card')) continue;
+          const lx = x - s.left;
+          if (lx < 0 || lx > s.w) continue;
+          const ty = topAt(s, lx);
+          if (y0 < ty && y1 >= ty) { addBead(s, lx); return true; }
+          if (s.absorb && y1 > ty && y1 <= s.top + s.h) return true;
+        }
+        return false;
+      }
+
+      function runoff(s, b, side) {
+        const ex = side < 0 ? 0 : s.w;
+        const px = s.left + ex + side * b.r * 0.4;
+        const py = topAt(s, ex);
+        const p = spawn('run', px, py, 0, 0.25, b.r * 0.85);
+        if (p) { p.y0 = py; p.end = py + Math.max(12, Math.min(s.runLen, s.type === 'box' && s.shape === 'circle' ? 4 : s.h * 0.6)); }
+      }
+
+      function updateSurfaces(f) {
+        for (const s of surfaces) {
+          if (s.w <= 0) continue;
+          s.wet = Math.max(0.35, s.wet * Math.pow(0.9993, f));
+          if (!s.band && Math.random() < s.w * 0.0004 * f) addBead(s, rand(0, s.w));
+          const beads = s.beads;
+          beads.sort((a, b) => a.x - b.x);
+          for (let i = 0; i < beads.length - 1; i++) {
+            const a = beads[i], b = beads[i + 1];
+            if (b.x - a.x < (a.r + b.r) * 0.9) {
+              const ma = a.r * a.r, mb = b.r * b.r;
+              a.x = (a.x * ma + b.x * mb) / (ma + mb);
+              a.vx = (a.vx + b.vx) / 2;
+              a.r = Math.min(4, Math.sqrt(ma + mb));
+              beads.splice(i + 1, 1);
+              i--;
+            }
+          }
+          for (let i = beads.length - 1; i >= 0; i--) {
+            const b = beads[i];
+            const sl = slopeAt(s, b.x);
+            let a = (sl / Math.sqrt(1 + sl * sl)) * 0.12;
+            if (Math.abs(sl) < 0.04 && b.r > 1.5) a += (b.x < s.w / 2 ? -1 : 1) * 0.006 * b.r;
+            const grip = b.r < 1.4 && Math.abs(a) < 0.03;
+            b.vx = grip ? b.vx * 0.6 : (b.vx + a * f) * 0.95;
+            b.x += b.vx * f;
+            b.r -= 0.0004 * f;
+            if (b.r < 0.45) { beads.splice(i, 1); continue; }
+            if (b.x < 0 || b.x > s.w) {
+              if (s.on) runoff(s, b, b.x < 0 ? -1 : 1);
+              beads.splice(i, 1);
+            }
+          }
+        }
+      }
+
+      function drawSurfaces(now) {
+        for (const s of surfaces) {
+          if (!s.on) continue;
+          const left = s.left, right = s.left + s.w, top = s.top;
+          if (s.film && s.wet > 0.03) {
+            const a = s.wet;
+            const rad = s.rad;
+            const shimmer = 0.15 + 0.7 * ((now * 0.00008 + Math.abs(left % 97) / 97) % 1);
+            const g = ctx.createLinearGradient(left, 0, right, 0);
+            g.addColorStop(0, 'rgba(234, 241, 244, 0)');
+            g.addColorStop(0.08, `rgba(201, 209, 200, ${0.35 * a})`);
+            g.addColorStop(shimmer - 0.05, `rgba(123, 175, 212, ${0.4 * a})`);
+            g.addColorStop(shimmer, `rgba(255, 255, 255, ${0.85 * a})`);
+            g.addColorStop(shimmer + 0.05, `rgba(123, 175, 212, ${0.4 * a})`);
+            g.addColorStop(0.92, `rgba(201, 209, 200, ${0.35 * a})`);
+            g.addColorStop(1, 'rgba(234, 241, 244, 0)');
+            ctx.strokeStyle = g;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(left + rad * 0.6, top + 0.8);
+            ctx.lineTo(right - rad * 0.6, top + 0.8);
+            ctx.stroke();
+          } else if (s.type === 'seg') {
+            ctx.strokeStyle = `rgba(123, 175, 212, ${0.4 * s.wet})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(left, top - 0.6);
+            ctx.lineTo(right, top + s.slope * s.w - 0.6);
+            ctx.stroke();
+          }
+          for (const b of s.beads) {
+            const x = left + b.x;
+            const y = topAt(s, b.x) - b.r * 0.55;
+            const ang = Math.atan(slopeAt(s, b.x));
+            ctx.fillStyle = 'rgba(123, 175, 212, 0.55)';
+            ctx.beginPath();
+            ctx.ellipse(x, y, b.r * 1.15, b.r, ang, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(234, 241, 244, 0.9)';
+            ctx.beginPath();
+            ctx.arc(x - b.r * 0.35, y - b.r * 0.35, Math.max(0.35, b.r * 0.35), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Every surface starts the page already wet, including everything below the fold
+      function seedAll() {
+        for (const s of surfaces) {
+          if (s.w <= 0) continue;
+          s.wet = rand(0.6, 0.85);
+          const n = clamp(Math.round(s.w / 38), 2, 16);
+          for (let k = 0; k < n; k++) s.beads.push({ x: rand(0, s.w), r: rand(0.7, 1.9), vx: 0 });
+        }
+        for (const R of ridges) {
+          for (let k = 0; k < 6; k++) addSlider(R, rand(R.ux[0], R.ux[R.n - 1]), rand(0.7, 1.3));
+        }
+      }
+
+      /* ---------- rain (viewport space, spawned across a 2x viewport band) ---------- */
+      function resetDrop(d, initial) {
+        const r = Math.random();
+        d.k = r < 0.45 ? 0 : r < 0.8 ? 1 : 2;
+        const b = BUCKETS[d.k];
+        d.vy = b.speed * rand(0.9, 1.15);
+        d.vx = d.vy * WIND;
+        d.pass = Math.random() < 0.5;
+        d.x = rand(0, W + H * 0.16);
+        d.y = initial ? rand(-H, H) : rand(-H, -10);
+        d.px = d.x;
+        d.py = d.y;
+      }
+
+      function resize() {
+        W = innerWidth;
+        H = innerHeight;
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        poolH = Math.min(110, H * 0.12);
+        readPool();
+        const n = Math.ceil(W / COL) + 2;
+        if (n !== heights.length) {
+          heights = new Float32Array(n);
+          vels = new Float32Array(n);
+          leftD = new Float32Array(n);
+          rightD = new Float32Array(n);
+        }
+
+        const base = clamp(Math.round((W * H) / 5200), 110, 260);
+        const target = Math.round((W < 768 ? base * 0.5 : base) * 1.8);
+        while (drops.length < target) { const d = {}; resetDrop(d, true); drops.push(d); }
+        drops.length = target;
+        measureAllCaps();
+      }
+
+      // Only a drop crossing the cap-height top edge of PRIYANKA or JASON reacts; ~30% bounce into 2 droplets
+      function hitHero(x, y0, y1) {
+        for (const L of heroLines) {
+          if (!L.on || x < L.left || x > L.right) continue;
+          if (y0 < L.top && y1 >= L.top) {
+            if (Math.random() < 0.3) {
+              spawn('hero', x, L.top, -rand(0.4, 1.3), -rand(1, 2.2), rand(0.45, 0.8));
+              spawn('hero', x, L.top, rand(0.4, 1.3), -rand(1, 2.2), rand(0.45, 0.8));
+            }
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function updateRain(f) {
+        const heroNear = heroLines.some((L) => L.on && L.top > scroll - H - 40 && L.top < scroll + H + 40);
+        for (const d of drops) {
+          d.px = d.x;
+          d.py = d.y;
+          d.x += d.vx * f;
+          d.y += d.vy * f;
+          if (d.x < -30 || d.y > H + 30) { resetDrop(d, false); continue; }
+          const x = d.x, y0 = d.py + lastScroll, y1 = d.y + scroll;
+          if (heroNear && hitHero(x, y0, y1)) { resetDrop(d, false); continue; }
+          if (hitRidges(x, y0, y1)) { resetDrop(d, false); continue; }
+          if (hitSurfaces(x, y0, y1, d.pass)) { resetDrop(d, false); continue; }
+          const sy = surfaceAt(d.x);
+          if (d.y >= sy) {
+            disturb(d.x, -(0.18 + d.k * 0.22), 9);
+            if (Math.random() < 0.07) spawn('splash', d.x, sy + scroll, rand(-1, 1), -rand(1, 2.6), rand(0.6, 1.1));
+            resetDrop(d, false);
+          }
+        }
+      }
+
+      /* ---------- 1D spring-column water ---------- */
+      function heightAt(x) {
+        const f = clamp(x / COL, 0, heights.length - 1.001);
+        const i = f | 0;
+        const t = f - i;
+        return heights[i] * (1 - t) + heights[i + 1] * t;
+      }
+      const surfaceAt = (x) => (poolActive ? baseY - heightAt(x) : Infinity);
+
+      function readPool() {
+        pageBottomY = document.documentElement.scrollHeight - window.scrollY;
+        baseY = pageBottomY - poolH;
+        poolActive = pageBottomY - SPLASH_CAP < H;
+      }
+
+      function disturb(x, dv, radius) {
+        const n = heights.length;
+        const c = x / COL;
+        const r = Math.max(1, radius / COL);
+        const i0 = Math.max(0, Math.floor(c - r));
+        const i1 = Math.min(n - 1, Math.ceil(c + r));
+        for (let i = i0; i <= i1; i++) {
+          const d = Math.abs(i - c) / r;
+          if (d < 1) vels[i] += dv * (0.5 + 0.5 * Math.cos(d * Math.PI));
+        }
+      }
+
+      function stepWater(shore) {
+        const n = heights.length;
+        const up = SPLASH_CAP - poolH;
+        const down = poolH - 6;
+        for (let i = 0; i < n; i++) {
+          vels[i] += -0.026 * heights[i] - 0.02 * vels[i];
+          heights[i] += vels[i];
+        }
+        for (let p = 0; p < 4; p++) {
+          for (let i = 1; i < n; i++) { leftD[i] = 0.2 * (heights[i] - heights[i - 1]); vels[i - 1] += leftD[i]; }
+          for (let i = 0; i < n - 1; i++) { rightD[i] = 0.2 * (heights[i] - heights[i + 1]); vels[i + 1] += rightD[i]; }
+          for (let i = 1; i < n; i++) heights[i - 1] += leftD[i];
+          for (let i = 0; i < n - 1; i++) heights[i + 1] += rightD[i];
+        }
+        for (let i = 0; i < n; i++) {
+          if (heights[i] > up) { heights[i] = up; if (vels[i] > 0) vels[i] *= -0.3; }
+          else if (heights[i] < -down) { heights[i] = -down; if (vels[i] < 0) vels[i] *= -0.3; }
+        }
+
+        if (shore) {
+          const limit = shore.bottom + 2;
+          if (limit < baseY - 4) {
+            const i0 = Math.max(0, Math.floor((shore.left - 6) / COL));
+            const i1 = Math.min(n - 1, Math.ceil((shore.right + 6) / COL));
+            for (let i = i0; i <= i1; i++) {
+              if (baseY - heights[i] < limit) {
+                heights[i] = baseY - limit;
+                if (vels[i] > 0) {
+                  const hit = vels[i];
+                  vels[i] = -hit * 0.6;
+                  if (hit > 0.8 && Math.random() < 0.3) emitMist(shore, i * COL);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      /* ---------- particles (document space) ---------- */
+      function spawn(kind, x, y, vx, vy, r) {
+        if (particles.length >= MAX_PARTICLES) return null;
+        const p = { kind, x, y, vx, vy, r, life: 1, y0: y, end: 0 };
+        particles.push(p);
+        return p;
+      }
+
+      function emitMist(box, x) {
+        const count = 2 + ((Math.random() * 3) | 0);
+        for (let k = 0; k < count; k++) {
+          let mx = x + rand(-10, 10);
+          let my = box.bottom - rand(0, box.height * 0.35);
+          if (Math.random() < 0.3) {
+            mx = Math.random() < 0.5 ? box.left - rand(0, 12) : box.right + rand(0, 12);
+            my = rand(box.top, box.bottom);
+          }
+          spawn('mist', mx, my + scroll, rand(-0.5, 0.5), -rand(0.2, 0.9), rand(0.8, 2.2));
+        }
+      }
+
+      function updateParticles(f) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          if (p.kind === 'run') {
+            p.vy = Math.min(1.3, p.vy + 0.02 * f);
+            p.y += p.vy * f;
+            if (p.y >= p.end) { p.kind = 'drip'; p.vy = Math.max(p.vy, 0.6); p.vx = 0; }
+          } else {
+            p.vy += GRAVITY[p.kind] * f;
+            if (p.kind === 'mist') p.vx *= 0.98;
+            if (p.kind === 'trickle') { p.vx *= 0.96; p.vy = Math.min(p.vy, 1.1); }
+            p.x += p.vx * f;
+            p.y += p.vy * f;
+          }
+          p.life -= DECAY[p.kind] * f;
+          const vy = p.y - scroll;
+          let dead = p.life <= 0 || p.x < -20 || p.x > W + 20 || vy > H + 40 || vy < -H - 60;
+          if (!dead && p.kind !== 'mist' && p.kind !== 'run' && p.vy > 0 && vy >= surfaceAt(p.x)) {
+            disturb(p.x, -p.r * 0.35, 8);
+            dead = true;
+          }
+          if (dead) { particles[i] = particles[particles.length - 1]; particles.pop(); }
+        }
+      }
+
+      /* ---------- pointer, touch & click ---------- */
+      function track(x, y, reset) {
+        if (reset || !pointer.seen) { pointer.px = x; pointer.py = y; }
+        pointer.x = x;
+        pointer.y = y;
+        pointer.seen = true;
+        pointer.moved = true;
+      }
+      addEventListener('mousemove', (e) => track(e.clientX, e.clientY, false), { passive: true });
+      addEventListener('touchstart', (e) => { const t = e.touches[0]; if (t) track(t.clientX, t.clientY, true); }, { passive: true });
+      addEventListener('touchmove', (e) => { const t = e.touches[0]; if (t) track(t.clientX, t.clientY, false); }, { passive: true });
+      addEventListener('click', (e) => splash(e.clientX, e.clientY), { passive: true });
+
+      function handlePointer() {
+        if (!pointer.moved) return;
+        pointer.moved = false;
+        const { x, y, px, py } = pointer;
+        pointer.px = x;
+        pointer.py = y;
+        const dx = x - px, dy = y - py;
+        const speed = Math.hypot(dx, dy);
+        if (!poolActive || speed < 0.5) return;
+        const sy = surfaceAt(x);
+        if (y < sy - 18) return;
+        const depth = clamp((y - (sy - 18)) / 40, 0.35, 1);
+        const push = clamp(speed * 0.09, 0, 5) * depth;
+        disturb(x, -push, 26);
+        disturb(x + Math.sign(dx) * 22, push * 0.55, 20);
+        if (speed > 5 && Math.random() < clamp(speed / 45, 0, 0.9)) {
+          const count = 1 + ((Math.random() * 2) | 0);
+          for (let k = 0; k < count; k++) {
+            spawn('splash', x + rand(-6, 6), sy + scroll, dx * 0.12 + rand(-0.8, 0.8), -rand(2, 4.5) - Math.abs(dy) * 0.04, rand(0.8, 1.8));
+          }
+        }
+      }
+
+      function splash(x, y) {
+        if (!poolActive) return;
+        const sy = surfaceAt(x);
+        const dist = sy - y;
+        if (dist > 140) return;
+        const s = clamp(1 - Math.max(0, dist) / 140, 0.35, 1);
+        disturb(x, -10 * s, 44);
+        disturb(x - 60, 3 * s, 30);
+        disturb(x + 60, 3 * s, 30);
+        const count = Math.round(10 + 8 * s);
+        for (let k = 0; k < count; k++) {
+          spawn('splash', x + rand(-10, 10), sy + scroll, rand(-3, 3), -rand(3, 8) * s, rand(0.9, 2.2));
+        }
+      }
+
+      /* ---------- buoyant contact widgets ---------- */
+      const widgets = [...document.querySelectorAll('.socials > li')].map((el, i) => ({ el, i, ty: 0, rot: 0, cx: 0, cy: 0, on: false, applied: false }));
+      function readWidgets() {
+        // The pills sit inside the reveal observer's -6% bottom margin on short viewports, so they could stay hidden under the water
+        if (socialsList && !socialsList.classList.contains('in') && socialsList.getBoundingClientRect().top < H - 8) {
+          socialsList.classList.add('in');
+        }
+        for (const w of widgets) {
+          const op = w.el.offsetParent;
+          if (!op) { w.on = false; continue; }
+          const o = op.getBoundingClientRect();
+          w.cx = o.left + w.el.offsetLeft + w.el.offsetWidth / 2;
+          w.cy = o.top + w.el.offsetTop + w.el.offsetHeight / 2;
+          w.on = w.cy > -80 && w.cy < H + 80;
+        }
+      }
+
+      function updateWidgets(f, now) {
+        const ease = Math.min(1, 0.2 * f);
+        for (const w of widgets) {
+          const prox = poolActive && w.on ? clamp(1 - Math.abs(w.cy - baseY) / 150, 0, 1) : 0;
+          let targetTy = 0, targetRot = 0;
+          if (prox > 0) {
+            const hC = heightAt(w.cx), hL = heightAt(w.cx - 14), hR = heightAt(w.cx + 14);
+            targetTy = (clamp(-hC * 0.9, -42, 42) + Math.sin(now * 0.0018 + w.i * 1.7) * 1.6) * prox;
+            targetRot = clamp((Math.atan2(-(hR - hL), 28) * 180) / Math.PI, -16, 16) * prox;
+          }
+          w.ty += (targetTy - w.ty) * ease;
+          w.rot += (targetRot - w.rot) * ease;
+          if (prox === 0 && Math.abs(w.ty) < 0.05 && Math.abs(w.rot) < 0.05) {
+            if (w.applied) { w.el.style.transform = ''; w.applied = false; }
+            continue;
+          }
+          w.el.style.transform = `translate3d(0, ${w.ty.toFixed(2)}px, 0) rotate(${w.rot.toFixed(2)}deg)`;
+          w.applied = true;
+        }
+      }
+
+      /* ---------- render ---------- */
+      function drawRain() {
+        ctx.lineCap = 'round';
+        for (let k = 0; k < BUCKETS.length; k++) {
+          const b = BUCKETS[k];
+          ctx.beginPath();
+          for (const d of drops) {
+            if (d.k !== k || d.y < -2) continue;
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(d.x - WIND * b.len, d.y - b.len);
+          }
+          ctx.strokeStyle = `rgba(184, 196, 204, ${b.alpha})`;
+          ctx.lineWidth = b.width;
+          ctx.stroke();
+        }
+      }
+
+      function drawPool() {
+        if (!poolActive) return;
+        const n = heights.length;
+        const floor = Math.min(H, pageBottomY);
+        const poolGradient = ctx.createLinearGradient(0, baseY - 50, 0, pageBottomY);
+        poolGradient.addColorStop(0, 'rgba(14, 124, 123, 0.28)');
+        poolGradient.addColorStop(1, 'rgba(123, 175, 212, 0.15)');
+        ctx.beginPath();
+        ctx.moveTo(0, floor);
+        for (let i = 0; i < n; i++) ctx.lineTo(i * COL, baseY - heights[i]);
+        ctx.lineTo((n - 1) * COL, floor);
+        ctx.closePath();
+        ctx.fillStyle = poolGradient;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(0, baseY - heights[0]);
+        for (let i = 1; i < n; i++) ctx.lineTo(i * COL, baseY - heights[i]);
+        ctx.strokeStyle = 'rgba(123, 175, 212, 0.22)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(234, 241, 244, 0.5)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      function drawParticles() {
+        for (const p of particles) {
+          const vy = p.y - scroll;
+          if (vy < -20 || vy > H + 20) continue;
+          if (p.kind === 'run' || p.kind === 'trickle') {
+            ctx.globalAlpha = 0.28 * p.life;
+            ctx.strokeStyle = COLOR[p.kind];
+            ctx.lineWidth = Math.max(0.6, p.r * 0.7);
+            ctx.beginPath();
+            ctx.moveTo(p.kind === 'run' ? p.x : p.x - p.vx * 6, p.kind === 'run' ? p.y0 : p.y - 8);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = p.kind === 'mist' ? p.life * 0.35 : Math.min(1, p.life + 0.2) * 0.85;
+          ctx.fillStyle = COLOR[p.kind];
+          ctx.beginPath();
+          if (p.kind === 'drip' || p.kind === 'run' || p.kind === 'trickle') ctx.ellipse(p.x, p.y, p.r * 0.8, p.r * (1 + Math.min(p.vy, 6) * 0.15), 0, 0, Math.PI * 2);
+          else ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      /* ---------- loop ---------- */
+      function frame(now) {
+        raf = requestAnimationFrame(frame);
+        const dt = last ? Math.min(50, now - last) : STEP;
+        last = now;
+        const f = dt / STEP;
+        scroll = window.scrollY;
+        if (!seeded) lastScroll = scroll;
+
+        heroLines.forEach(readLine);
+        readWidgets();
+        readPool();
+        readRidges();
+        measureSurfaces();
+        if (!seeded) { seedAll(); seeded = true; }
+        const shore = contactLine && contactLine.on && contactLine.bottom - scroll > 0 && contactLine.top - scroll < H
+          ? { left: contactLine.left, right: contactLine.right, top: contactLine.top - scroll, bottom: contactLine.bottom - scroll, height: contactLine.bottom - contactLine.top }
+          : null;
+
+        handlePointer();
+        acc += dt;
+        let steps = 0;
+        if (poolActive) {
+          while (acc > STEP * 0.5 && steps < 3) { stepWater(shore); acc -= STEP; steps++; }
+          if (steps === 3) acc = 0;
+        } else {
+          acc = 0;
+        }
+
+        updateRain(f);
+        updateRidges(f);
+        updateSurfaces(f);
+        updateParticles(f);
+
+        ctx.clearRect(0, 0, W, H);
+        drawRain();
+        ctx.save();
+        ctx.translate(0, -scroll);
+        drawRidges(now);
+        drawSurfaces(now);
+        ctx.restore();
+        drawPool();
+        ctx.save();
+        ctx.translate(0, -scroll);
+        drawParticles();
+        ctx.restore();
+
+        updateWidgets(f, now);
+        lastScroll = scroll;
+      }
+
+      function start() { if (!raf) { last = 0; acc = 0; raf = requestAnimationFrame(frame); } }
+      function stop() { cancelAnimationFrame(raf); raf = 0; }
+
+      addEventListener('resize', resize, { passive: true });
+      document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureAllCaps);
+      resize();
+      if (!document.hidden) start();
+    })();
   </script>
 </body>
 
